@@ -1,0 +1,6 @@
+import LZString from 'lz-string';
+import {defaults,defaultSettings} from './data';
+export function fresh(name='マイキーバインド'){return {id:crypto.randomUUID(),name,bindings:structuredClone(defaults),settings:{...defaultSettings}}}
+export function validate(p){if(!p||typeof p.name!=='string'||p.name.length>80||!Array.isArray(p.bindings))throw Error('設定ファイルの形式が正しくありません');const rows=defaults.map(d=>{const b=p.bindings.find(x=>x.id===d.id);if(!b||typeof b.key!=='string'||typeof b.secondary!=='string'||b.key.length>100||b.secondary.length>100||!['Press','Release','Continuous','Double click','Unavailable'].includes(b.type))throw Error('キーバインドのデータが正しくありません');return {...d,key:b.key,secondary:b.secondary,type:d.type==='Unavailable'?'Unavailable':b.type}});const settings={...defaultSettings};for(const k in settings){const v=p.settings?.[k];if(typeof settings[k]==='boolean'){settings[k]=typeof v==='boolean'?v:settings[k]}else if(typeof v==='number'&&Number.isFinite(v)&&v>=0.01&&v<=5)settings[k]=v}return {...fresh(p.name),bindings:rows,settings}}
+export function encode(p){return LZString.compressToEncodedURIComponent(JSON.stringify({v:1,name:p.name,bindings:p.bindings.map(({id,key,secondary,type})=>({id,key,secondary,type})),settings:p.settings}))}
+export function decode(hash){return validate(JSON.parse(LZString.decompressFromEncodedURIComponent(hash)))}

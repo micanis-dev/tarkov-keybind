@@ -1,0 +1,16 @@
+import { chromium } from '@playwright/test';
+import assert from 'node:assert/strict';
+const browser=await chromium.launch({executablePath:'/usr/bin/chromium',headless:true,args:['--no-sandbox']});
+const page=await browser.newPage({viewport:{width:1440,height:1100}});const errors=[];page.on('pageerror',e=>errors.push(e.message));
+await page.goto('http://localhost:3000');await page.evaluate(()=>document.fonts.ready);await page.screenshot({path:'work/desktop.png',fullPage:true});
+await page.getByRole('button',{name:'前に移動のメインキーを変更',exact:true}).click();await page.keyboard.press('Control+k');await page.getByRole('button',{name:'適用する'}).click();assert.match(await page.getByRole('button',{name:'前に移動のメインキーを変更',exact:true}).innerText(),/CTRL.*K/s);
+await page.reload();assert.match(await page.getByRole('button',{name:'前に移動のメインキーを変更',exact:true}).innerText(),/CTRL.*K/s);
+await page.getByRole('button',{name:'前に移動のサブキーを変更',exact:true}).click();await page.getByLabel('キーの組み合わせ').fill('R + Mouse3');await page.getByRole('button',{name:'適用する'}).click();assert.match(await page.getByRole('button',{name:'前に移動のサブキーを変更',exact:true}).innerText(),/R.*MMB/s);
+await page.getByRole('button',{name:'設定を共有'}).click();const url=await page.getByRole('textbox',{name:'共有URL',exact:true}).inputValue();assert(url.includes('#config='));
+const context=await browser.newContext();const recipient=await context.newPage();await recipient.goto(url);await recipient.getByText('共有された設定を読み込みました').waitFor();assert.match(await recipient.getByRole('button',{name:'前に移動のサブキーを変更',exact:true}).innerText(),/R.*MMB/s);
+await page.getByRole('button',{name:'閉じる',exact:true}).click();await page.getByPlaceholder('操作名やキーで検索...').fill('Jump');assert.equal(await page.locator('tbody tr').count(),1);await page.getByPlaceholder('操作名やキーで検索...').fill('');
+await page.getByRole('button',{name:'マウス・感度設定',exact:true}).click();await page.getByLabel('マウス感度',{exact:true}).fill('0.35');await page.reload();await page.getByRole('button',{name:'マウス・感度設定',exact:true}).click();assert.equal(await page.getByLabel('マウス感度',{exact:true}).inputValue(),'0.35');
+await page.getByRole('button',{name:'キーバインド',exact:true}).click();await page.getByRole('button',{name:'リセット',exact:true}).click();await page.getByRole('button',{name:'リセットする',exact:true}).click();assert.equal(await page.getByRole('button',{name:'前に移動のメインキーを変更',exact:true}).innerText(),'W');
+await page.setViewportSize({width:390,height:844});await page.waitForTimeout(300);await page.screenshot({path:'work/mobile.png',fullPage:true});assert(await page.evaluate(()=>document.documentElement.scrollWidth<=innerWidth));
+await page.getByRole('button',{name:'メニュー',exact:true}).click();await page.getByRole('button',{name:/武器・戦闘/}).click();assert.equal(await page.locator('tbody tr').count(),31);
+assert.deepEqual(errors,[]);console.log('PASS: edit, chord capture, direct input, persistence, sharing round trip, search, sensitivity, reset, mobile layout and navigation; no runtime errors');await browser.close();
